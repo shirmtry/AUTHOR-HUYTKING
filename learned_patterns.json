@@ -208,5 +208,22 @@
     "source": "sandbox_observed",
     "weight": 1,
     "recorded_at": "2027-01-01T04:02:41.388997+00:00"
+  },
+  {
+    "pattern": "read",
+    "action": "read",
+    "context": {
+      "source": "observed",
+      "verification": {
+        "expected_result": "README exists, first line is # AUTHOR-HUYTKING, documents Windows PowerShell setup, run, stop, tests and D drive",
+        "actual_result": "exists=True size=8159 first_line=# AUTHOR-HUYTKING; required sections verified=True",
+        "verdict": "CORRECT"
+      },
+      "evidence": null,
+      "cycle": 11
+    },
+    "source": "observed",
+    "weight": 1,
+    "recorded_at": "2027-01-01T04:03:58.487590+00:00"
   }
 ]

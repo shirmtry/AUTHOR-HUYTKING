@@ -84,3 +84,20 @@ try {
     $workerHost.Dispose()
     $signal.Dispose()
 }
+
+$startTokens = $null
+$startErrors = $null
+$startTree = [System.Management.Automation.Language.Parser]::ParseFile('D:\AUTHOR-HUYTKING\tools\start.ps1', [ref]$startTokens, [ref]$startErrors)
+$clearFunction = $startTree.Find({ param($node) $node -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Clear-ProjectStopRequest' }, $true)
+$clearBody = $clearFunction.Body.GetScriptBlock()
+$rootPath = $fixtureRoot
+$stopFixture = Join-Path $fixtureRoot 'artifacts\STOP'
+$unrelatedFixture = Join-Path $fixtureRoot 'artifacts\keep.txt'
+[System.IO.File]::WriteAllText($stopFixture, 'owned test sentinel')
+[System.IO.File]::WriteAllText($unrelatedFixture, 'preserve this file')
+& $clearBody 'STOP'
+if (Test-Path -LiteralPath $stopFixture) { throw 'Owned stop sentinel was not cleared.' }
+$invalidNameBlocked = $false
+try { & $clearBody '..\keep.txt' } catch { $invalidNameBlocked = $true }
+if (-not $invalidNameBlocked -or [System.IO.File]::ReadAllText($unrelatedFixture) -ne 'preserve this file') { throw 'Stop-sentinel cleanup affected another file.' }
+Write-Output 'PASS: restart clears only an owned stop sentinel and rejects other filenames.'

@@ -2,6 +2,8 @@ param([switch]$SyncOnly)
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'env.ps1')
 $rootPath = 'D:\AUTHOR-HUYTKING'
+Assert-ProjectPath (Join-Path $rootPath 'artifacts\STOP_SYNC')
+Assert-ProjectPath (Join-Path $rootPath 'artifacts\STOP')
 [System.IO.File]::WriteAllText((Join-Path $rootPath 'artifacts\STOP_SYNC'), [DateTimeOffset]::Now.ToString('o'))
 if (-not $SyncOnly) { [System.IO.File]::WriteAllText((Join-Path $rootPath 'artifacts\STOP'), [DateTimeOffset]::Now.ToString('o')) }
 $processKinds = @(@{ file = 'auto_push.pid'; marker = (Join-Path $rootPath 'tools\auto_push.ps1') })

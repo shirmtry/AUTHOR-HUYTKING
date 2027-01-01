@@ -1,5 +1,20 @@
 $ErrorActionPreference = 'Stop'
 $projectRoot = 'D:\AUTHOR-HUYTKING'
+function Assert-ProjectPath {
+    param([string]$Path)
+    $absolutePath = [System.IO.Path]::GetFullPath($Path)
+    if ($absolutePath -ne $projectRoot -and -not $absolutePath.StartsWith($projectRoot + '\', [StringComparison]::OrdinalIgnoreCase)) { throw 'A requested path is outside the project directory.' }
+    $ancestorPath = $absolutePath
+    while ($ancestorPath -and $ancestorPath.Length -ge $projectRoot.Length) {
+        if (Test-Path -LiteralPath $ancestorPath) {
+            $ancestor = Get-Item -LiteralPath $ancestorPath -Force
+            if (($ancestor.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) { throw ('A project path uses a link or junction: ' + $ancestorPath) }
+        }
+        if ($ancestorPath -eq $projectRoot) { break }
+        $ancestorPath = [System.IO.Path]::GetDirectoryName($ancestorPath)
+    }
+}
+Assert-ProjectPath $projectRoot
 if (-not (Test-Path -LiteralPath $projectRoot -PathType Container)) {
     throw 'The required project directory D:\AUTHOR-HUYTKING does not exist.'
 }
@@ -24,6 +39,7 @@ $env:GOPATH = Join-Path $projectRoot '.gopath'
 $env:npm_config_cache = Join-Path $projectRoot '.npm'
 $env:XDG_CACHE_HOME = Join-Path $projectRoot '.cache'
 foreach ($directoryPath in @($env:PIP_CACHE_DIR, $env:TMP, $env:APPDATA, $env:LOCALAPPDATA, $env:GH_CONFIG_DIR, $env:GOCACHE, $env:GOPATH, $env:npm_config_cache, $env:XDG_CACHE_HOME, (Join-Path $projectRoot 'logs'), (Join-Path $projectRoot 'artifacts'), (Join-Path $projectRoot 'tools\no-hooks'))) {
+    Assert-ProjectPath $directoryPath
     New-Item -ItemType Directory -Path $directoryPath -Force | Out-Null
 }
 Set-Location -LiteralPath $projectRoot

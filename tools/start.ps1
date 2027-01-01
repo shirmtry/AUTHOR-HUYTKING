@@ -21,6 +21,7 @@ function Test-ProjectProcess {
 function Clear-ProjectStopRequest {
     param([ValidateSet('STOP', 'STOP_SYNC')][string]$Name)
     $sentinelPath = Join-Path $rootPath ('artifacts\' + $Name)
+    Assert-ProjectPath $sentinelPath
     if (Test-Path -LiteralPath $sentinelPath -PathType Leaf) {
         $sentinel = Get-Item -LiteralPath $sentinelPath -Force
         if (($sentinel.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) { throw ('Refusing a linked stop sentinel: ' + $sentinelPath) }
