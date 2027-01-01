@@ -70,6 +70,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--start-sync", action="store_true")
     parser.add_argument("--once", action="store_true")
+    parser.add_argument("--verify-remote", action="store_true")
     args = parser.parse_args()
     if not (ROOT / ".git").exists():
         git("init", "-b", "main")
@@ -105,6 +106,7 @@ def main():
             git("config", "user.name", login)
             git("config", "user.email", f"{account['id']}+{login}@users.noreply.github.com")
             status["remote"] = remote
+            status["repository_ready"] = True
         except (urllib.error.URLError, KeyError, RuntimeError, subprocess.TimeoutExpired):
             status["error"] = "GitHub authentication or repository access failed; no credentials logged"
     if not status.get("authenticated"):
@@ -112,6 +114,12 @@ def main():
         git("config", "user.name", "AUTHOR-HUYTKING Agent")
         git("config", "user.email", "agent@author-huytking.invalid")
         status["error"] = status.get("error", "GitHub login unavailable within allowed storage; remote owner cannot be established")
+    if args.verify_remote and status.get("repository_ready"):
+        remote_ref = git("ls-remote", "--exit-code", "origin", "refs/heads/main", env=env, required=False)
+        local_ref = git("rev-parse", "HEAD", required=False)
+        remote_hash = remote_ref.stdout.split()[0] if remote_ref.returncode == 0 and remote_ref.stdout.split() else None
+        local_hash = local_ref.stdout.strip() if local_ref.returncode == 0 else None
+        status.update(remote_head=remote_hash, local_head=local_hash, remote_matches=bool(remote_hash and remote_hash == local_hash))
     path = ROOT / "artifacts/github_status.json"
     path.write_text(json.dumps(status, indent=2), encoding="utf-8")
     print(json.dumps(status))
@@ -124,7 +132,9 @@ def main():
         process = subprocess.Popen(command, cwd=ROOT, env=env, creationflags=0x08000000,
                                    stdout=(ROOT / "logs/sync_stdout.log").open("a"), stderr=(ROOT / "logs/sync_stderr.log").open("a"))
         print(json.dumps({"sync_pid": process.pid}))
-    return 0 if status.get("authenticated") else 2
+    if args.verify_remote:
+        return 0 if status.get("remote_matches") else 2
+    return 0 if status.get("repository_ready") else 2
 
 
 if __name__ == "__main__":
