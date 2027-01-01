@@ -82,5 +82,131 @@
     "source": "sandbox_observed",
     "weight": 1,
     "recorded_at": "2027-01-01T04:02:40.237821+00:00"
+  },
+  {
+    "pattern": "double_click",
+    "action": "open",
+    "context": {
+      "source": "sandbox_observed",
+      "verification": {
+        "expected_result": "Execute open",
+        "actual_result": "Native window received open: 0 -> 1",
+        "verdict": "CORRECT"
+      },
+      "evidence": {
+        "event": "open",
+        "before": 0,
+        "after": 1
+      },
+      "cycle": 5
+    },
+    "source": "sandbox_observed",
+    "weight": 1,
+    "recorded_at": "2027-01-01T04:02:40.440542+00:00"
+  },
+  {
+    "pattern": "drag",
+    "action": "drag",
+    "context": {
+      "source": "sandbox_observed",
+      "verification": {
+        "expected_result": "Execute drag",
+        "actual_result": "Native window received drag: 0 -> 9",
+        "verdict": "CORRECT"
+      },
+      "evidence": {
+        "event": "drag",
+        "before": 0,
+        "after": 9
+      },
+      "cycle": 6
+    },
+    "source": "sandbox_observed",
+    "weight": 1,
+    "recorded_at": "2027-01-01T04:02:40.680005+00:00"
+  },
+  {
+    "pattern": "circle",
+    "action": "type",
+    "context": {
+      "source": "sandbox_observed",
+      "verification": {
+        "expected_result": "Execute type",
+        "actual_result": "Native window received palette: 0 -> 1",
+        "verdict": "CORRECT"
+      },
+      "evidence": {
+        "event": "palette",
+        "before": 0,
+        "after": 1
+      },
+      "cycle": 7
+    },
+    "source": "sandbox_observed",
+    "weight": 1,
+    "recorded_at": "2027-01-01T04:02:40.847326+00:00"
+  },
+  {
+    "pattern": "v_shape",
+    "action": "open",
+    "context": {
+      "source": "sandbox_observed",
+      "verification": {
+        "expected_result": "Execute open",
+        "actual_result": "Native window received terminal: 0 -> 1",
+        "verdict": "CORRECT"
+      },
+      "evidence": {
+        "event": "terminal",
+        "before": 0,
+        "after": 1
+      },
+      "cycle": 8
+    },
+    "source": "sandbox_observed",
+    "weight": 1,
+    "recorded_at": "2027-01-01T04:02:41.095464+00:00"
+  },
+  {
+    "pattern": "right_hold",
+    "action": "click",
+    "context": {
+      "source": "sandbox_observed",
+      "verification": {
+        "expected_result": "Execute click",
+        "actual_result": "Native window received context: 0 -> 1",
+        "verdict": "CORRECT"
+      },
+      "evidence": {
+        "event": "context",
+        "before": 0,
+        "after": 1
+      },
+      "cycle": 9
+    },
+    "source": "sandbox_observed",
+    "weight": 1,
+    "recorded_at": "2027-01-01T04:02:41.289013+00:00"
+  },
+  {
+    "pattern": "slash",
+    "action": "close",
+    "context": {
+      "source": "sandbox_observed",
+      "verification": {
+        "expected_result": "Execute close",
+        "actual_result": "Native window received close: 0 -> 1",
+        "verdict": "CORRECT"
+      },
+      "evidence": {
+        "event": "close",
+        "before": 0,
+        "after": 1
+      },
+      "cycle": 10
+    },
+    "source": "sandbox_observed",
+    "weight": 1,
+    "recorded_at": "2027-01-01T04:02:41.388997+00:00"
   }
 ]
