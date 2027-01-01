@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
+import re
 import stat
 import sys
 import threading
@@ -69,6 +70,15 @@ def install_boundary(root=ROOT):
                     if event != "subprocess.Popen":
                         raise PermissionError("Implicit OS shells and file associations are disabled.")
                     executable, _arguments, working_directory, _environment = args
+                    if executable is None:
+                        if isinstance(_arguments, (list, tuple)) and _arguments:
+                            executable = _arguments[0]
+                        elif isinstance(_arguments, str):
+                            first_argument = re.match(r'^\s*(?:"([^"]+)"|([^\s"]+))', _arguments)
+                            if first_argument:
+                                executable = first_argument.group(1) or first_argument.group(2)
+                        if executable is None:
+                            raise PermissionError("Cannot identify the subprocess executable.")
                     value = os.fsdecode(executable)
                     executable_path = Path(value)
                     if not executable_path.is_absolute():

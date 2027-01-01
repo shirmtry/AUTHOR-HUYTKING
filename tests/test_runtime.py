@@ -41,6 +41,7 @@ blocked = []
 checks = [
     lambda: open("C:/forbidden-agent-test.txt", "w"),
     lambda: sys.audit("subprocess.Popen", "C:/forbidden.exe", [], str(root), None),
+    lambda: sys.audit("subprocess.Popen", None, '"C:/forbidden.exe" --test', str(root), None),
     lambda: sys.audit("subprocess.Popen", "git.exe", [], str(root), None),
     lambda: sys.audit("subprocess.Popen", str(root / "bash.exe"), [], str(root), None),
     lambda: sys.audit("subprocess.Popen", str(root / "git.exe"), [], "D:/outside", None),
@@ -54,6 +55,7 @@ for check in checks:
     else:
         blocked.append(False)
 sys.audit("subprocess.Popen", str(root / "git.exe"), [], str(root), None)
+sys.audit("subprocess.Popen", None, '"' + str(root / "git.exe") + '" status', str(root), None)
 (root / "allowed.txt").write_text("allowed", encoding="utf-8")
 print(json.dumps(blocked))
 '''
@@ -61,10 +63,10 @@ print(json.dumps(blocked))
                                     capture_output=True, text=True, timeout=20,
                                     creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
             self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertEqual(json.loads(result.stdout), [True] * 6)
+            self.assertEqual(json.loads(result.stdout), [True] * 7)
             self.assertEqual((folder / "allowed.txt").read_text(encoding="utf-8"), "allowed")
             entries = [json.loads(line) for line in (folder / "logs/c_drive_violations.log").read_text(encoding="utf-8").splitlines()]
-            self.assertEqual(len(entries), 6)
+            self.assertEqual(len(entries), 7)
             self.assertTrue(all(entry["blocked_before_operation"] for entry in entries))
             self.assertTrue(all(entry["touched_c_drive"] is False for entry in entries))
 

@@ -14,5 +14,5 @@
   },
   "why_wrong": "Windows console used cp1252 and JSON emitted non-ASCII characters.",
   "fix_attempt": "Set Python UTF-8 mode and emit ASCII-escaped machine status; replay workspace verification.",
-  "status": "open"
+  "status": "pass"
 }
