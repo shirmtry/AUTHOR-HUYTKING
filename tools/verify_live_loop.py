@@ -1,0 +1,51 @@
+"""One bounded integration run through the real global mouse listener."""
+import ctypes
+import json
+from pathlib import Path
+import subprocess
+import time
+
+from auto_agent.audit import ROOT, atomic_json, install_boundary
+from auto_agent.completion import read_json
+from auto_agent.desktop import win32
+
+install_boundary(ROOT)
+stdout_path = ROOT / "artifacts/live_loop_stdout.log"
+stderr_path = ROOT / "artifacts/live_loop_stderr.log"
+with stdout_path.open("w", encoding="utf-8") as output, stderr_path.open("w", encoding="utf-8") as errors:
+    process = subprocess.Popen([str(ROOT / "venv/Scripts/python.exe"), "-m", "auto_agent", "--sandbox", "--cycles", "1"],
+                               cwd=ROOT, stdout=output, stderr=errors, creationflags=0x08000000)
+    report = {"success": False, "scope": "owned_window_global_hook_integration", "pid": process.pid}
+    try:
+        started = time.monotonic()
+        while time.monotonic() - started < 12:
+            health = read_json(ROOT / "artifacts/agent_health.json", {})
+            if health.get("pid") == process.pid and health.get("mode") == "listening":
+                break
+            if process.poll() is not None:
+                raise RuntimeError("Listener process exited during startup")
+            time.sleep(0.1)
+        else:
+            raise RuntimeError("Listener did not become ready")
+        api = win32()
+        # All coordinates lie in the owned verification window's client area.
+        for x in range(230, 461, 23):
+            api.SetCursorPos(x, 260)
+            time.sleep(0.022)
+        exit_code = process.wait(timeout=10)
+        lines = stdout_path.read_text(encoding="utf-8").splitlines()
+        cycle = next((json.loads(line) for line in reversed(lines) if line.startswith('{"prediction"')), {})
+        report.update(exit_code=exit_code, cycle=cycle.get("cycle"),
+                      gesture=cycle.get("prediction", {}).get("gesture"),
+                      verdict=cycle.get("verification", {}).get("verdict"),
+                      source=cycle.get("source"))
+        report["success"] = exit_code == 0 and report["gesture"] == "swipe_right" and report["verdict"] == "CORRECT" and report["source"] == "sandbox_observed"
+    except (RuntimeError, subprocess.TimeoutExpired) as error:
+        report["error"] = str(error)
+    finally:
+        if process.poll() is None:
+            process.terminate()
+            process.wait(timeout=5)
+atomic_json(ROOT / "artifacts/live_loop_verification.json", report)
+print(json.dumps(report))
+raise SystemExit(0 if report["success"] else 1)

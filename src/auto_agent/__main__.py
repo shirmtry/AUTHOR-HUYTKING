@@ -115,12 +115,13 @@ def verify_desktop(root):
 
 class FailureRecorder:
     """Persist real runtime failures without flooding immutable test cases."""
-    def __init__(self, root, store, dedupe_seconds=30.0):
+    def __init__(self, root, store, dedupe_seconds=30.0, source="observed"):
         self.root = root
         self.store = store
         self.dedupe_seconds = max(30.0, float(dedupe_seconds))
         self.last_reported = {}
         self.repeated = 0
+        self.source = source
 
     def record(self, number, error, stage, prediction=None, events=(), observation=None, now=None):
         moment = time.monotonic() if now is None else now
@@ -149,7 +150,7 @@ class FailureRecorder:
                      "expected_result": f"Complete runtime stage {stage}", "actual_result": message}
         serialized_events = [event.to_dict() if isinstance(event, Event) else event for event in events]
         return emit_cycle(self.root, number, failed_prediction, execution, serialized_events,
-                          observation or {}, self.store)
+                          observation or {}, self.store, self.source)
 
 
 def listen(root, config, max_cycles=0):
@@ -159,7 +160,7 @@ def listen(root, config, max_cycles=0):
     adapter = DesktopAdapter(root)
     classifier = GestureClassifier()
     store = LearningStore(root)
-    failures = FailureRecorder(root, store)
+    failures = FailureRecorder(root, store, source="sandbox_observed" if config.get("sandbox_only", True) else "observed")
     stopped = threading.Event()
     signal.signal(signal.SIGINT, lambda *_: stopped.set())
     signal.signal(signal.SIGTERM, lambda *_: stopped.set())
@@ -215,7 +216,9 @@ def listen(root, config, max_cycles=0):
                 number += 1
                 completed_cycles += 1
                 stage = "record_result"
-                emit_cycle(root, number, prediction, execution, [event.to_dict() for event in events], observation, store)
+                evidence_source = "sandbox_observed" if (config.get("sandbox_only", True) or
+                    observation.get("screen_state", {}).get("foreground", {}).get("title") == TITLE) else "observed"
+                emit_cycle(root, number, prediction, execution, [event.to_dict() for event in events], observation, store, evidence_source)
             except Exception as error:
                 try:
                     recorded = failures.record(number + 1, error, stage, prediction, events, observation)
