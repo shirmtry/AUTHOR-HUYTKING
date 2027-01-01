@@ -3,6 +3,7 @@
 /tools/python/
 /tools/git/
 /tools/gh/
+/tools/gh-package/
 /tools/no-hooks/
 /.cache/
 /.tmp/

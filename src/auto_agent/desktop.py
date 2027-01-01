@@ -19,6 +19,13 @@ class BoundaryError(ValueError):
 def project_path(root: Path | str, candidate: Path | str) -> Path:
     """Reject other drives before resolving; resolve junctions before access."""
     base = Path(root)
+    permitted = Path("D:/AUTHOR-HUYTKING")
+    if ".." in base.parts:
+        raise BoundaryError("File access denied: parent traversal in root")
+    try:
+        base.relative_to(permitted)
+    except ValueError as exc:
+        raise BoundaryError("File access denied: root is outside AUTHOR-HUYTKING") from exc
     item = Path(candidate)
     if not item.is_absolute():
         item = base / item
@@ -34,9 +41,9 @@ def project_path(root: Path | str, candidate: Path | str) -> Path:
     if base.drive.casefold() != "d:":
         raise BoundaryError("File access denied: project must be on D:")
     # Check every component with lstat before any operation that follows junctions.
-    current = base
+    current = permitted
     components = [current]
-    for component in item.relative_to(base).parts:
+    for component in item.relative_to(permitted).parts:
         current = current / component
         components.append(current)
     for component in components:
