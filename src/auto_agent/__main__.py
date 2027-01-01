@@ -104,6 +104,45 @@ def verify_desktop(root):
     return 0 if report["success"] else 1
 
 
+class FailureRecorder:
+    """Persist real runtime failures without flooding immutable test cases."""
+    def __init__(self, root, store, dedupe_seconds=30.0):
+        self.root = root
+        self.store = store
+        self.dedupe_seconds = max(30.0, float(dedupe_seconds))
+        self.last_reported = {}
+        self.repeated = 0
+
+    def record(self, number, error, stage, prediction=None, events=(), observation=None, now=None):
+        moment = time.monotonic() if now is None else now
+        message = f"{stage}: {type(error).__name__}: {error}"
+        signature = (stage, type(error).__name__, str(error))
+        previous = self.last_reported.get(signature)
+        duplicate = previous is not None and moment - previous < self.dedupe_seconds
+        self.repeated = self.repeated + 1 if duplicate else 0
+        atomic_json(self.root / "artifacts/agent_health.json",
+                    {"timestamp": timestamp(), "pid": os.getpid(), "mode": "recovering",
+                     "stage": stage, "error": message, "suppressed_repeats": self.repeated,
+                     "retry_in_seconds": 1.0})
+        if duplicate:
+            return None
+        self.last_reported[signature] = moment
+        if len(self.last_reported) > 128:
+            oldest = min(self.last_reported, key=self.last_reported.get)
+            del self.last_reported[oldest]
+        with (self.root / "decision_log.md").open("a", encoding="utf-8") as stream:
+            stream.write(f"\n- {timestamp()} Runtime recovery: {message}. Recorded WRONG; retry after one second.\n")
+        failed_prediction = prediction or {"action": "read", "target": "desktop state",
+                                           "reason": "Observe and classify the next desktop action",
+                                           "confidence": 0.0, "gesture": "runtime_error"}
+        execution = {"method": "win32api", "params": {"stage": stage},
+                     "cwd": str(self.root), "shell": "powershell", "success": False,
+                     "expected_result": f"Complete runtime stage {stage}", "actual_result": message}
+        serialized_events = [event.to_dict() if isinstance(event, Event) else event for event in events]
+        return emit_cycle(self.root, number, failed_prediction, execution, serialized_events,
+                          observation or {}, self.store)
+
+
 def listen(root, config, max_cycles=0):
     from pynput import mouse
     from .desktop import DesktopAdapter, TITLE
@@ -111,6 +150,7 @@ def listen(root, config, max_cycles=0):
     adapter = DesktopAdapter(root)
     classifier = GestureClassifier()
     store = LearningStore(root)
+    failures = FailureRecorder(root, store)
     stopped = threading.Event()
     signal.signal(signal.SIGINT, lambda *_: stopped.set())
     signal.signal(signal.SIGTERM, lambda *_: stopped.set())
@@ -125,41 +165,62 @@ def listen(root, config, max_cycles=0):
     listener.start()
     try:
         while not stopped.wait(config.get("poll_seconds", 0.15)):
-            if (root / "artifacts/STOP").exists():
-                break
-            if time.monotonic() - idle_check > 10:
-                health = {"timestamp": timestamp(), "pid": os.getpid(), "mode": "listening",
-                          "scope": "owned_window" if config.get("sandbox_only", True) else "desktop"}
-                atomic_json(root / "artifacts/agent_health.json", health)
-                idle_check = time.monotonic()
-                completion = completion_report(root)
-                atomic_json(root / "artifacts/completion.json", completion)
-                if completion["complete"]:
-                    print("✅ DỰ ÁN HOÀN THIỆN — REPO: AUTHOR-HUYTKING — 100% ON D: — WINDOWS NATIVE", flush=True)
-                    break
-            events = trace.recent()
-            prediction = classifier.classify(events)
-            if not prediction or prediction["confidence"] < config.get("confidence_threshold", 0.75):
-                continue
-            signature = (prediction["gesture"], prediction["event_time"])
-            if signature == last_signature or time.monotonic() - last_action < config.get("mutation_cooldown_seconds", 1.2):
-                continue
-            observation = adapter.observe()
-            if config.get("sandbox_only", True) and observation["screen_state"]["foreground"]["title"] != TITLE:
-                last_signature = signature
-                continue
-            last_signature = signature
-            last_action = time.monotonic()
-            trace.suppressed = True
+            stage, events, prediction, observation = "poll", [], None, {}
             try:
-                execution = adapter.execute(prediction, sandbox_only=config.get("sandbox_only", True))
-            finally:
-                trace.suppressed = False
-                with trace.lock:
-                    trace.events.clear()
-            number += 1
-            completed_cycles += 1
-            emit_cycle(root, number, prediction, execution, [event.to_dict() for event in events], observation, store)
+                if (root / "artifacts/STOP").exists():
+                    break
+                if time.monotonic() - idle_check > 10:
+                    stage = "completion_check"
+                    health = {"timestamp": timestamp(), "pid": os.getpid(), "mode": "listening",
+                              "scope": "owned_window" if config.get("sandbox_only", True) else "desktop"}
+                    atomic_json(root / "artifacts/agent_health.json", health)
+                    idle_check = time.monotonic()
+                    completion = completion_report(root)
+                    atomic_json(root / "artifacts/completion.json", completion)
+                    if completion["complete"]:
+                        print("✅ DỰ ÁN HOÀN THIỆN — REPO: AUTHOR-HUYTKING — 100% ON D: — WINDOWS NATIVE", flush=True)
+                        break
+                stage = "classify"
+                events = trace.recent()
+                prediction = classifier.classify(events)
+                if not prediction or prediction["confidence"] < config.get("confidence_threshold", 0.75):
+                    continue
+                signature = (prediction["gesture"], prediction["event_time"])
+                if signature == last_signature or time.monotonic() - last_action < config.get("mutation_cooldown_seconds", 1.2):
+                    continue
+                stage = "observe"
+                observation = adapter.observe()
+                if config.get("sandbox_only", True) and observation["screen_state"]["foreground"]["title"] != TITLE:
+                    last_signature = signature
+                    continue
+                last_signature = signature
+                last_action = time.monotonic()
+                stage = "execute"
+                trace.suppressed = True
+                try:
+                    execution = adapter.execute(prediction, sandbox_only=config.get("sandbox_only", True))
+                finally:
+                    trace.suppressed = False
+                    with trace.lock:
+                        trace.events.clear()
+                number += 1
+                completed_cycles += 1
+                stage = "record_result"
+                emit_cycle(root, number, prediction, execution, [event.to_dict() for event in events], observation, store)
+            except Exception as error:
+                try:
+                    recorded = failures.record(number + 1, error, stage, prediction, events, observation)
+                    if recorded:
+                        number += 1
+                        completed_cycles += 1
+                except Exception as recording_error:
+                    # Storage may itself be unavailable. Keep the process alive
+                    # and make both errors visible without claiming persistence.
+                    print(json.dumps({"timestamp": timestamp(), "mode": "recovering",
+                                      "stage": stage, "error": str(error),
+                                      "recording_error": str(recording_error),
+                                      "persisted": False}, ensure_ascii=False), flush=True)
+                stopped.wait(1.0)
             if max_cycles and completed_cycles >= max_cycles:
                 break
     finally:
