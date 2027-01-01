@@ -173,6 +173,7 @@ def listen(root, config, max_cycles=0):
     last_action = 0.0
     idle_check = 0.0
     listener.start()
+    listener.wait()
     try:
         while not stopped.wait(config.get("poll_seconds", 0.15)):
             stage, events, prediction, observation = "poll", [], None, {}

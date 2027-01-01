@@ -40,6 +40,7 @@ Setup tạo venv bằng Python trên D: và cài đúng phiên bản trong `requ
 . .\tools\env.ps1
 & .\venv\Scripts\python.exe -m auto_agent --self-test
 & .\venv\Scripts\python.exe -m auto_agent --verify-desktop
+& .\venv\Scripts\python.exe .\tools\verify_live_loop.py
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tests\test_sync.ps1
 & .\venv\Scripts\python.exe -m auto_agent --check-completion
 ```

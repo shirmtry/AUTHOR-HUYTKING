@@ -10,6 +10,7 @@ import time
 TITLE = "AUTHOR-HUYTKING Verification"
 IS_WINDOWS = os.name == "nt"
 ULONG_PTR = ctypes.c_size_t
+_DPI_ATTEMPTED = False
 
 
 class BoundaryError(ValueError):
@@ -83,9 +84,28 @@ class INPUT(ctypes.Structure):
 
 
 def win32():
+    global _DPI_ATTEMPTED
     if not IS_WINDOWS:
         raise OSError("Windows native desktop required")
     api = ctypes.WinDLL("user32", use_last_error=True)
+    # Low-level mouse hooks report physical pixels. Match all our coordinates to
+    # them before creating a window or obtaining virtual desktop dimensions.
+    try:
+        api.SetProcessDpiAwarenessContext.argtypes = [wintypes.HANDLE]
+        api.SetProcessDpiAwarenessContext.restype = wintypes.BOOL
+        api.SetThreadDpiAwarenessContext.argtypes = [wintypes.HANDLE]
+        api.SetThreadDpiAwarenessContext.restype = wintypes.HANDLE
+        context = ctypes.c_void_p(-4)  # PER_MONITOR_AWARE_V2
+        if not _DPI_ATTEMPTED:
+            api.SetProcessDpiAwarenessContext(context)
+            _DPI_ATTEMPTED = True
+        # A library may already have set process awareness. The thread override
+        # keeps our Win32 coordinates physical even in that supported case.
+        api.SetThreadDpiAwarenessContext(context)
+    except AttributeError:
+        if not _DPI_ATTEMPTED:
+            api.SetProcessDPIAware()
+            _DPI_ATTEMPTED = True
     api.GetForegroundWindow.restype = wintypes.HWND
     api.GetWindowTextLengthW.argtypes = [wintypes.HWND]
     api.GetWindowTextW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
