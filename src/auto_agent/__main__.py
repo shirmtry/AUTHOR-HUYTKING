@@ -170,6 +170,9 @@ def listen(root, config, max_cycles=0):
 
 
 def main():
+    for output in (sys.stdout, sys.stderr):
+        if hasattr(output, "reconfigure"):
+            output.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser(description="Windows native desktop prediction agent")
     parser.add_argument("--root", default=str(ROOT))
     parser.add_argument("--self-test", action="store_true")
