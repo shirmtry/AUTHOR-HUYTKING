@@ -62,6 +62,12 @@ class GestureTests(unittest.TestCase):
         trace = [Event(0, 0, 0, "click", "left", False), Event(50, 0, 0.1, "click", "left", False)]
         self.assertEqual(self.classifier.classify(trace, now=0.1)["gesture"], "single_click")
 
+    def test_motion_after_button_release_is_not_a_drag(self):
+        trace = [Event(20, 20, 0, "click", "left", True),
+                 Event(20, 20, 0.1, "click", "left", False), Event(100, 100, 0.2)]
+        result = self.classifier.classify(trace, now=0.2)
+        self.assertTrue(result is None or result["gesture"] != "drag")
+
     def test_open_arc_is_not_circle(self):
         points = [Event(100+75*math.cos(index*math.pi/16), 100+75*math.sin(index*math.pi/16), index*0.04) for index in range(17)]
         result = self.classifier.classify(points, now=points[-1].t)

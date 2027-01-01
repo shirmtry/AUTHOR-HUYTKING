@@ -203,6 +203,9 @@ class RuntimeRecoveryTests(unittest.TestCase):
         self.assertTrue(all(seconds <= 5 for seconds in stopped.waits))
         records = [json.loads(line) for line in (self.root / "logs/cycles.jsonl").read_text(encoding="utf-8").splitlines()]
         self.assertEqual([entry["verification"]["verdict"] for entry in records], ["WRONG", "CORRECT"])
+        last_input = json.loads((self.root / "artifacts/last_input.json").read_text(encoding="utf-8"))
+        self.assertEqual(set(last_input), {"screen_state", "cursor_trace", "active_file", "last_prediction", "repo_state", "disk_check"})
+        self.assertEqual(last_input["last_prediction"]["event_time"], 1)
         listener.stop.assert_called_once()
 
     def test_observation_exception_is_recorded_and_next_action_runs(self):

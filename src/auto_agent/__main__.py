@@ -11,7 +11,7 @@ import threading
 import time
 
 from .audit import ROOT, atomic_json, install_boundary, timestamp
-from .completion import completion_report, read_json
+from .completion import _current_head, completion_report, read_json
 from .gestures import Event, GestureClassifier
 from .learning import LearningStore
 
@@ -44,10 +44,20 @@ def emit_cycle(root, number, prediction, execution, trace, observation, store, s
               "execution": {key: execution.get(key) for key in ("method", "params", "cwd", "shell")},
               "verification": verification,
               "disk_audit": {"wrote_paths": [str(root / "logs/cycles.jsonl"), str(root / "logs/state.json"),
-                                             str(root / "logs/agent.log"), str(root / "artifacts/last_cycle.json")],
+                                             str(root / "logs/agent.log"), str(root / "artifacts/last_cycle.json"),
+                                             str(root / "artifacts/last_input.json")],
                              "touched_c_drive": False, "used_linux": False,
                              "scope": "Explicit application file operations; historical violations are retained separately"},
               "cycle": number, "timestamp": timestamp(), "source": source}
+    previous_cycle = read_json(root / "artifacts/last_cycle.json", {})
+    sync = read_json(root / "artifacts/sync_status.json", {})
+    atomic_json(root / "artifacts/last_input.json",
+                {"screen_state": observation.get("screen_state", {}), "cursor_trace": trace,
+                 "active_file": observation.get("active_file"),
+                 "last_prediction": previous_cycle.get("prediction"),
+                 "repo_state": {"head": _current_head(root), "last_push_at": sync.get("last_push_at")},
+                 "disk_check": {"root": str(root), "managed_paths_only": True,
+                                "audit_scope": result["disk_audit"]["scope"]}})
     bounded_input = {"screen_state_snapshot": observation.get("screen_state", {}).get("screenshot"),
                      "cursor_trace": trace[-300:]}
     if success:
@@ -66,7 +76,6 @@ def emit_cycle(root, number, prediction, execution, trace, observation, store, s
     atomic_json(root / "artifacts/last_cycle.json", result)
     file_data = execution.get("file") or observation.get("active_file") or {}
     foreground = observation.get("screen_state", {}).get("foreground", {})
-    sync = read_json(root / "artifacts/sync_status.json", {})
     pushed_hash = sync.get("last_pushed_hash") or sync.get("last_pushed_commit") or "not verified"
     log = (f"[CYCLE {number}][{result['timestamp']}]\n"
            f"  > CWD: {root}\n  > Shell: powershell\n"

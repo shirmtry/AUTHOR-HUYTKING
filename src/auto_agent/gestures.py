@@ -56,11 +56,13 @@ class GestureClassifier:
         presses = [event for event in recent if event.kind in ("click", "button") and event.pressed is True]
         for press in reversed(presses):
             following = [event for event in recent if event.t >= press.t]
+            release = next((event for event in following if event.t > press.t and event.kind in ("click", "button") and event.pressed is False and event.button == press.button), None)
+            if release is not None:
+                following = [event for event in following if event.t <= release.t]
             travel = max(math.hypot(event.x - press.x, event.y - press.y) for event in following)
             button = press.button.replace("Button.", "").lower()
             if button == "left" and travel >= 24:
                 return prediction("drag", "drag", 0.97, "Left button moved while held.", start=[round(press.x), round(press.y)], observed=True)
-            release = next((event for event in following if event.t > press.t and event.kind in ("click", "button") and event.pressed is False and event.button == press.button), None)
             duration = (release.t if release else current) - press.t
             if button == "right" and duration > 1.0 and travel <= 12:
                 return prediction("right_hold", "click", 0.96, "Right button held longer than one second.", button="right", observed=True)
