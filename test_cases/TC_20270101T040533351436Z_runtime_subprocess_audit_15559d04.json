@@ -1,0 +1,17 @@
+{
+  "input": {
+    "command": "python -m auto_agent --self-test",
+    "source": "observed regression test"
+  },
+  "expected": {
+    "gesture": "runtime_subprocess_audit",
+    "action": "open",
+    "expected_result": "Project-local Python subprocess allowed under installed boundary"
+  },
+  "actual": {
+    "actual_result": "TypeError: expected str, bytes or os.PathLike object, not NoneType; audit.py line 72; test_subprocess_and_file_guards_in_disposable_interpreter"
+  },
+  "why_wrong": "Windows audit event supplies executable=None when Popen derives executable from command line.",
+  "fix_attempt": "Extract the first absolute executable from argv or Windows command line, then apply project executable and cwd guards.",
+  "status": "open"
+}
