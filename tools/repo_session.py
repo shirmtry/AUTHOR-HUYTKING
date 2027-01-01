@@ -115,6 +115,9 @@ def main():
         git("config", "user.email", "agent@author-huytking.invalid")
         status["error"] = status.get("error", "GitHub login unavailable within allowed storage; remote owner cannot be established")
     if args.verify_remote and status.get("repository_ready"):
+        repository_info = subprocess.run([str(GH), "repo", "view", f"{status['owner']}/AUTHOR-HUYTKING", "--json", "nameWithOwner,visibility"], cwd=ROOT, env=env, capture_output=True, text=True, timeout=30)
+        if repository_info.returncode == 0:
+            status["visibility"] = json.loads(repository_info.stdout).get("visibility")
         remote_ref = git("ls-remote", "--exit-code", "origin", "refs/heads/main", env=env, required=False)
         local_ref = git("rev-parse", "HEAD", required=False)
         remote_hash = remote_ref.stdout.split()[0] if remote_ref.returncode == 0 and remote_ref.stdout.split() else None

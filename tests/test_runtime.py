@@ -4,11 +4,15 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest import mock
 
 from auto_agent.audit import ROOT, checked
 from auto_agent.completion import _audit_issues, _current_head, completion_report
+from auto_agent.gestures import Event
+from auto_agent.learning import LearningStore
+from auto_agent.__main__ import FailureRecorder, Trace, listen
 
 
 class RuntimeBoundaryTests(unittest.TestCase):
@@ -137,6 +141,75 @@ class CompletionTests(unittest.TestCase):
     def test_missing_sync_cannot_complete(self):
         (self.root / "artifacts/sync_status.json").unlink()
         self.assertFalse(self.report()["requirements"]["final_commit_pushed"])
+
+
+class RuntimeRecoveryTests(unittest.TestCase):
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory(dir=ROOT / ".tmp", prefix="recovery-test-")
+        self.addCleanup(self.directory.cleanup)
+        self.root = Path(self.directory.name)
+        for relative in ("logs", "artifacts"):
+            (self.root / relative).mkdir()
+
+    def test_repeated_error_records_once_per_thirty_seconds(self):
+        store = LearningStore(self.root)
+        recorder = FailureRecorder(self.root, store)
+        with mock.patch("builtins.print"):
+            self.assertIsNotNone(recorder.record(1, RuntimeError("capture failed"), "observe", now=0))
+            self.assertIsNone(recorder.record(2, RuntimeError("capture failed"), "observe", now=1))
+            health = json.loads((self.root / "artifacts/agent_health.json").read_text(encoding="utf-8"))
+            self.assertEqual(health["mode"], "recovering")
+            self.assertEqual(health["suppressed_repeats"], 1)
+            self.assertIsNotNone(recorder.record(2, RuntimeError("capture failed"), "observe", now=30))
+        self.assertEqual(len(list((self.root / "test_cases").glob("TC_*.json"))), 2)
+        self.assertEqual(json.loads((self.root / "learned_patterns.json").read_text(encoding="utf-8")), [])
+        self.assertEqual((self.root / "decision_log.md").read_text(encoding="utf-8").count("Runtime recovery"), 2)
+
+    def check_loop_recovery(self, failing_stage):
+        from auto_agent.desktop import TITLE
+        class StopEvent:
+            def __init__(self):
+                self.waits = []
+            def wait(self, seconds):
+                self.waits.append(seconds)
+                return len(self.waits) > 10
+            def set(self):
+                pass
+        stopped = StopEvent()
+        listener = mock.Mock()
+        adapter = mock.Mock()
+        observation = {"screen_state": {"foreground": {"title": TITLE}}}
+        execution = {"method": "win32api", "params": {}, "cwd": str(self.root),
+                     "shell": "powershell", "success": True, "actual_result": "Verified callback"}
+        adapter.observe.side_effect = [RuntimeError("capture unavailable"), observation] if failing_stage == "observe" else [observation, observation]
+        adapter.execute.side_effect = [RuntimeError("input unavailable"), execution] if failing_stage == "execute" else [execution]
+        classifier = mock.Mock()
+        classifier.classify.side_effect = [
+            {"gesture": "hover_click", "action": "click", "target": [50, 50], "confidence": 0.9, "reason": "test", "event_time": index}
+            for index in (1, 2)]
+        trace = Trace()
+        with mock.patch.dict(sys.modules, {"pynput": SimpleNamespace(mouse=SimpleNamespace(Listener=mock.Mock(return_value=listener)))}), \
+             mock.patch("auto_agent.desktop.DesktopAdapter", return_value=adapter), \
+             mock.patch("auto_agent.__main__.GestureClassifier", return_value=classifier), \
+             mock.patch("auto_agent.__main__.Trace", return_value=trace), \
+             mock.patch.object(trace, "recent", return_value=[Event(50, 50, 0)]), \
+             mock.patch("auto_agent.__main__.threading.Event", return_value=stopped), \
+             mock.patch("auto_agent.__main__.signal.signal"), \
+             mock.patch("auto_agent.__main__.completion_report", return_value={"complete": False}), \
+             mock.patch("builtins.print"):
+            self.assertEqual(listen(self.root, {"poll_seconds": 0.01, "mutation_cooldown_seconds": 0}, max_cycles=2), 0)
+        self.assertFalse(trace.suppressed)
+        self.assertIn(1.0, stopped.waits)
+        self.assertTrue(all(seconds <= 5 for seconds in stopped.waits))
+        records = [json.loads(line) for line in (self.root / "logs/cycles.jsonl").read_text(encoding="utf-8").splitlines()]
+        self.assertEqual([entry["verification"]["verdict"] for entry in records], ["WRONG", "CORRECT"])
+        listener.stop.assert_called_once()
+
+    def test_observation_exception_is_recorded_and_next_action_runs(self):
+        self.check_loop_recovery("observe")
+
+    def test_execution_exception_resets_hook_suppression_and_next_action_runs(self):
+        self.check_loop_recovery("execute")
 
 
 if __name__ == "__main__":
