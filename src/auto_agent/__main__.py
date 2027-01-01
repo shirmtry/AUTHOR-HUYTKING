@@ -43,7 +43,8 @@ def emit_cycle(root, number, prediction, execution, trace, observation, store, s
     result = {"prediction": prediction,
               "execution": {key: execution.get(key) for key in ("method", "params", "cwd", "shell")},
               "verification": verification,
-              "disk_audit": {"wrote_paths": [str(root / "logs/cycles.jsonl"), str(root / "logs/state.json")],
+              "disk_audit": {"wrote_paths": [str(root / "logs/cycles.jsonl"), str(root / "logs/state.json"),
+                                             str(root / "logs/agent.log"), str(root / "artifacts/last_cycle.json")],
                              "touched_c_drive": False, "used_linux": False,
                              "scope": "Explicit application file operations; historical violations are retained separately"},
               "cycle": number, "timestamp": timestamp(), "source": source}
@@ -66,6 +67,7 @@ def emit_cycle(root, number, prediction, execution, trace, observation, store, s
     file_data = execution.get("file") or observation.get("active_file") or {}
     foreground = observation.get("screen_state", {}).get("foreground", {})
     sync = read_json(root / "artifacts/sync_status.json", {})
+    pushed_hash = sync.get("last_pushed_hash") or sync.get("last_pushed_commit") or "not verified"
     log = (f"[CYCLE {number}][{result['timestamp']}]\n"
            f"  > CWD: {root}\n  > Shell: powershell\n"
            f"  > Cursor trace: {json.dumps(trace[-12:])}\n"
@@ -75,7 +77,7 @@ def emit_cycle(root, number, prediction, execution, trace, observation, store, s
            f"  > File: exists={file_data.get('exists')} size={file_data.get('size')} first_line={file_data.get('first_line', '')}\n"
            f"  > Content: {file_data.get('summary', '')}\n  > Verdict: {verdict}\n"
            f"  > Disk audit: managed paths on D: | touched_c_drive=false | used_linux=false\n"
-           f"  > Push commit: {sync.get('last_pushed_commit', 'not verified')} at {sync.get('last_push_at', 'not verified')}\n")
+           f"  > Push commit: {pushed_hash} at {sync.get('last_push_at', 'not verified')}\n")
     with (root / "logs/agent.log").open("a", encoding="utf-8") as stream:
         stream.write(log)
     print(json.dumps(result, ensure_ascii=False), flush=True)

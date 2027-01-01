@@ -34,4 +34,4 @@ if screenshot:
     details["png_valid"] = header[:8] == b"\x89PNG\r\n\x1a\n"
     details["image_size"] = list(struct.unpack(">II", header[16:24]))
 atomic_json(ROOT / "artifacts/workspace_verification.json", details)
-print(json.dumps(details, ensure_ascii=False))
+print(json.dumps(details, ensure_ascii=True))

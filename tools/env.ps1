@@ -20,6 +20,8 @@ if (-not (Test-Path -LiteralPath $projectRoot -PathType Container)) {
 }
 $env:PYTHONPATH = $projectRoot + ';' + (Join-Path $projectRoot 'src')
 $env:PYTHONNOUSERSITE = '1'
+$env:PYTHONUTF8 = '1'
+$env:PYTHONIOENCODING = 'utf-8'
 $env:PYTHONDONTWRITEBYTECODE = '1'
 $env:PIP_CACHE_DIR = Join-Path $projectRoot '.cache\pip'
 $env:PIP_CONFIG_FILE = Join-Path $projectRoot 'pip.ini'

@@ -1,0 +1,18 @@
+{
+  "input": {
+    "screen_state_snapshot": "Foreground title contained Vietnamese text",
+    "cursor_trace": []
+  },
+  "expected": {
+    "action": "read",
+    "gesture": "unicode_console",
+    "target": "workspace_verification stdout"
+  },
+  "actual": {
+    "actual_result": "UnicodeEncodeError in encodings/cp1252.py while printing native window title",
+    "exit_code": 1
+  },
+  "why_wrong": "Windows console used cp1252 and JSON emitted non-ASCII characters.",
+  "fix_attempt": "Set Python UTF-8 mode and emit ASCII-escaped machine status; replay workspace verification.",
+  "status": "open"
+}

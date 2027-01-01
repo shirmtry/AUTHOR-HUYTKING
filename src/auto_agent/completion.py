@@ -6,7 +6,7 @@ from pathlib import Path
 import re
 import subprocess
 
-from .audit import checked
+from .audit import ROOT, checked
 
 
 def read_json(path, default):
@@ -18,7 +18,7 @@ def read_json(path, default):
 
 def _current_head(root: Path) -> str | None:
     try:
-        head = (root / ".git/HEAD").read_text(encoding="ascii").strip()
+        head = checked(root, root / ".git/HEAD").read_text(encoding="ascii").strip()
         if head.startswith("ref: "):
             reference = head[5:]
             if not reference.startswith("refs/") or ".." in Path(reference).parts:
@@ -111,7 +111,7 @@ def completion_report(root: Path):
             unresolved.append(str(source))
     readme = root / "README.md"
     try:
-        readme_ok = all(word in readme.read_text(encoding="utf-8") for word in ("PowerShell", "D:\\AUTHOR-HUYTKING", "start.ps1"))
+        readme_ok = all(word in readme.read_text(encoding="utf-8") for word in ("PowerShell", str(ROOT), "start.ps1"))
     except (OSError, UnicodeError):
         readme_ok = False
     sync = read_json(root / "artifacts/sync_status.json", {})
