@@ -13,5 +13,5 @@
   },
   "why_wrong": "Windows audit event supplies executable=None when Popen derives executable from command line.",
   "fix_attempt": "Extract the first absolute executable from argv or Windows command line, then apply project executable and cwd guards.",
-  "status": "open"
+  "status": "pass"
 }
