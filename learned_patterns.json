@@ -1,0 +1,86 @@
+[
+  {
+    "pattern": "swipe_right",
+    "action": "switch_tab",
+    "context": {
+      "source": "sandbox_observed",
+      "verification": {
+        "expected_result": "Execute switch_tab",
+        "actual_result": "Native window received switch_tab: 0 -> 1",
+        "verdict": "CORRECT"
+      },
+      "evidence": {
+        "event": "switch_tab",
+        "before": 0,
+        "after": 1
+      },
+      "cycle": 1
+    },
+    "source": "sandbox_observed",
+    "weight": 1,
+    "recorded_at": "2027-01-01T04:02:39.160208+00:00"
+  },
+  {
+    "pattern": "slow_down",
+    "action": "scroll",
+    "context": {
+      "source": "sandbox_observed",
+      "verification": {
+        "expected_result": "Execute scroll",
+        "actual_result": "Native window received scroll: 0 -> 1",
+        "verdict": "CORRECT"
+      },
+      "evidence": {
+        "event": "scroll",
+        "before": 0,
+        "after": 1
+      },
+      "cycle": 2
+    },
+    "source": "sandbox_observed",
+    "weight": 1,
+    "recorded_at": "2027-01-01T04:02:39.748802+00:00"
+  },
+  {
+    "pattern": "hover_click",
+    "action": "click",
+    "context": {
+      "source": "sandbox_observed",
+      "verification": {
+        "expected_result": "Execute click",
+        "actual_result": "Native window received click: 0 -> 1",
+        "verdict": "CORRECT"
+      },
+      "evidence": {
+        "event": "click",
+        "before": 0,
+        "after": 1
+      },
+      "cycle": 3
+    },
+    "source": "sandbox_observed",
+    "weight": 1,
+    "recorded_at": "2027-01-01T04:02:40.152155+00:00"
+  },
+  {
+    "pattern": "single_click",
+    "action": "click",
+    "context": {
+      "source": "sandbox_observed",
+      "verification": {
+        "expected_result": "Execute click",
+        "actual_result": "Native window received click: 1 -> 2",
+        "verdict": "CORRECT"
+      },
+      "evidence": {
+        "event": "click",
+        "before": 1,
+        "after": 2
+      },
+      "cycle": 4
+    },
+    "source": "sandbox_observed",
+    "weight": 1,
+    "recorded_at": "2027-01-01T04:02:40.237821+00:00"
+  }
+]

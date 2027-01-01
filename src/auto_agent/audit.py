@@ -20,6 +20,8 @@ def checked(root: Path, path) -> Path:
     boundary = Path(os.path.abspath(os.fspath(root)))
     if boundary.drive.casefold() != "d:":
         raise PermissionError("Application boundary must be on D:.")
+    if not boundary.is_relative_to(ROOT):
+        raise PermissionError("Application boundary must remain inside the project.")
     candidate = Path(path)
     if not candidate.is_absolute():
         candidate = boundary / candidate
@@ -38,6 +40,7 @@ def checked(root: Path, path) -> Path:
 
 
 def atomic_json(path: Path, value):
+    path = checked(ROOT, path)
     path.parent.mkdir(parents=True, exist_ok=True)
     temp = path.with_name(path.name + f".{os.getpid()}.{threading.get_ident()}.tmp")
     temp.write_text(json.dumps(value, ensure_ascii=False, indent=2), encoding="utf-8")
