@@ -242,5 +242,26 @@
     "source": "observed",
     "weight": 2,
     "recorded_at": "2027-01-01T04:04:27.675688+00:00"
+  },
+  {
+    "pattern": "swipe_right",
+    "action": "switch_tab",
+    "context": {
+      "source": "sandbox_observed",
+      "verification": {
+        "expected_result": "Execute switch_tab",
+        "actual_result": "Native window received switch_tab: 0 -> 1",
+        "verdict": "CORRECT"
+      },
+      "evidence": {
+        "event": "switch_tab",
+        "before": 0,
+        "after": 1
+      },
+      "cycle": 13
+    },
+    "source": "sandbox_observed",
+    "weight": 2,
+    "recorded_at": "2027-01-01T04:15:43.101351+00:00"
   }
 ]
