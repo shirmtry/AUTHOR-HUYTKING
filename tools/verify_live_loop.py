@@ -9,7 +9,7 @@ import uuid
 
 from auto_agent.audit import ROOT, atomic_json, install_boundary
 from auto_agent.completion import read_json
-from auto_agent.desktop import win32
+from auto_agent.desktop import INPUT, MOUSEINPUT, _send, win32
 
 install_boundary(ROOT)
 stdout_path = ROOT / "artifacts/live_loop_stdout.log"
@@ -36,7 +36,10 @@ with stdout_path.open("w", encoding="utf-8") as output, stderr_path.open("w", en
         api = win32()
         # All coordinates lie in the owned verification window's client area.
         for x in range(230, 461, 23):
-            api.SetCursorPos(x, 260)
+            left, top = api.GetSystemMetrics(76), api.GetSystemMetrics(77)
+            width, height = api.GetSystemMetrics(78), api.GetSystemMetrics(79)
+            dx, dy = int((x-left)*65535/(width-1)), int((260-top)*65535/(height-1))
+            _send(api, [INPUT(type=0, mi=MOUSEINPUT(dx, dy, 0, 0xC001, 0, 0))])
             time.sleep(0.022)
         exit_code = process.wait(timeout=10)
         lines = stdout_path.read_text(encoding="utf-8").splitlines()
