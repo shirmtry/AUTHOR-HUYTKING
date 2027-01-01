@@ -1,9 +1,11 @@
 """One bounded integration run through the real global mouse listener."""
 import ctypes
 import json
+import os
 from pathlib import Path
 import subprocess
 import time
+import uuid
 
 from auto_agent.audit import ROOT, atomic_json, install_boundary
 from auto_agent.completion import read_json
@@ -13,14 +15,18 @@ install_boundary(ROOT)
 stdout_path = ROOT / "artifacts/live_loop_stdout.log"
 stderr_path = ROOT / "artifacts/live_loop_stderr.log"
 with stdout_path.open("w", encoding="utf-8") as output, stderr_path.open("w", encoding="utf-8") as errors:
+    session_id = uuid.uuid4().hex
+    session_env = os.environ.copy()
+    session_env["AUTHOR_AGENT_SESSION_ID"] = session_id
     process = subprocess.Popen([str(ROOT / "venv/Scripts/python.exe"), "-m", "auto_agent", "--sandbox", "--cycles", "1"],
-                               cwd=ROOT, stdout=output, stderr=errors, creationflags=0x08000000)
+                               cwd=ROOT, env=session_env, stdout=output, stderr=errors, creationflags=0x08000000)
     report = {"success": False, "scope": "owned_window_global_hook_integration", "pid": process.pid}
     try:
         started = time.monotonic()
         while time.monotonic() - started < 12:
             health = read_json(ROOT / "artifacts/agent_health.json", {})
-            if health.get("pid") == process.pid and health.get("mode") == "listening":
+            if health.get("session_id") == session_id and health.get("mode") == "listening":
+                report["listener_pid"] = health.get("pid")
                 break
             if process.poll() is not None:
                 raise RuntimeError("Listener process exited during startup")

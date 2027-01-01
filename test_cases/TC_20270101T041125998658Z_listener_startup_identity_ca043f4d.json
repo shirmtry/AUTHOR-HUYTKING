@@ -1,0 +1,20 @@
+{
+  "input": {
+    "screen_state_snapshot": "Owned verification window with live mouse hook",
+    "cursor_trace": []
+  },
+  "expected": {
+    "action": "read",
+    "gesture": "listener_startup_identity",
+    "target": "agent_health.json"
+  },
+  "actual": {
+    "success": false,
+    "scope": "owned_window_global_hook_integration",
+    "pid": 10816,
+    "error": "Listener did not become ready"
+  },
+  "why_wrong": "Health readiness compared the Windows venv launcher PID with the real interpreter PID.",
+  "fix_attempt": "Match a unique inherited session ID rather than requiring launcher PID equality.",
+  "status": "open"
+}

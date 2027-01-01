@@ -182,6 +182,7 @@ def listen(root, config, max_cycles=0):
                 if time.monotonic() - idle_check > 10:
                     stage = "completion_check"
                     health = {"timestamp": timestamp(), "pid": os.getpid(), "mode": "listening",
+                              "session_id": os.environ.get("AUTHOR_AGENT_SESSION_ID"),
                               "scope": "owned_window" if config.get("sandbox_only", True) else "desktop"}
                     atomic_json(root / "artifacts/agent_health.json", health)
                     idle_check = time.monotonic()
