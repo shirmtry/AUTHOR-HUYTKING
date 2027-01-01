@@ -50,9 +50,48 @@ class VerificationWindow:
 
     def focus(self):
         api = win32()
-        api.ShowWindow(self.handle, 5)
-        api.SetForegroundWindow(self.handle)
-        time.sleep(0.2)
+        kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel.GetCurrentThreadId.argtypes = []
+        kernel.GetCurrentThreadId.restype = wintypes.DWORD
+        api.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
+        api.GetWindowThreadProcessId.restype = wintypes.DWORD
+        api.AttachThreadInput.argtypes = [wintypes.DWORD, wintypes.DWORD, wintypes.BOOL]
+        api.AttachThreadInput.restype = wintypes.BOOL
+        api.BringWindowToTop.argtypes = [wintypes.HWND]
+        api.BringWindowToTop.restype = wintypes.BOOL
+        api.SetActiveWindow.argtypes = [wintypes.HWND]
+        api.SetActiveWindow.restype = wintypes.HWND
+        api.SetFocus.argtypes = [wintypes.HWND]
+        api.SetFocus.restype = wintypes.HWND
+        api.PeekMessageW.argtypes = [ctypes.POINTER(wintypes.MSG), wintypes.HWND, wintypes.UINT, wintypes.UINT, wintypes.UINT]
+        api.PeekMessageW.restype = wintypes.BOOL
+        current_thread = kernel.GetCurrentThreadId()
+        foreground = api.GetForegroundWindow()
+        foreground_thread = api.GetWindowThreadProcessId(foreground, None) if foreground else 0
+        target_thread = api.GetWindowThreadProcessId(self.handle, None)
+        message = wintypes.MSG()
+        api.PeekMessageW(ctypes.byref(message), None, 0, 0, 0)
+        attached = []
+        self.focus_diagnostics = {"current_thread": current_thread, "foreground_thread": foreground_thread,
+                                  "target_thread": target_thread, "attached": []}
+        try:
+            for other_thread in dict.fromkeys([target_thread, foreground_thread]):
+                if other_thread and other_thread != current_thread:
+                    success = bool(api.AttachThreadInput(current_thread, other_thread, True))
+                    self.focus_diagnostics["attached"].append({"thread": other_thread, "success": success})
+                    if success:
+                        attached.append(other_thread)
+            api.ShowWindow(self.handle, 9)
+            api.BringWindowToTop(self.handle)
+            self.focus_diagnostics["set_foreground_return"] = bool(api.SetForegroundWindow(self.handle))
+            api.SetActiveWindow(self.handle)
+            api.SetFocus(self.handle)
+        finally:
+            for other_thread in reversed(attached):
+                api.AttachThreadInput(current_thread, other_thread, False)
+        time.sleep(0.15)
+        self.focus_diagnostics["actual_foreground"] = int(api.GetForegroundWindow() or 0)
+        self.focus_diagnostics["expected_foreground"] = int(self.handle)
         return api.GetForegroundWindow() == self.handle
 
     def stop(self):

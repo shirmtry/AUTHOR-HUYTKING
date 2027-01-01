@@ -126,6 +126,21 @@ def _mouse(api, flags: int, data: int = 0) -> None:
     _send(api, [INPUT(type=0, mi=MOUSEINPUT(0, 0, data & 0xFFFFFFFF, flags, 0, 0))])
 
 
+def move_pointer(x: int, y: int, api=None) -> None:
+    """Inject absolute movement, visible to low-level hooks, on virtual desktop."""
+    api = api or win32()
+    api.GetSystemMetrics.argtypes = [ctypes.c_int]
+    api.GetSystemMetrics.restype = ctypes.c_int
+    left, top = api.GetSystemMetrics(76), api.GetSystemMetrics(77)
+    width, height = api.GetSystemMetrics(78), api.GetSystemMetrics(79)
+    if width < 2 or height < 2:
+        raise OSError("Virtual desktop dimensions are unavailable")
+    normalized_x = round(max(0, min(width - 1, int(x) - left)) * 65535 / (width - 1))
+    normalized_y = round(max(0, min(height - 1, int(y) - top)) * 65535 / (height - 1))
+    # MOVE | ABSOLUTE | VIRTUALDESK | MOVE_NOCOALESCE
+    _send(api, [INPUT(type=0, mi=MOUSEINPUT(normalized_x, normalized_y, 0, 0xE001, 0, 0))])
+
+
 def _key(api, virtual_key: int, up: bool = False) -> None:
     _send(api, [INPUT(type=1, ki=KEYBDINPUT(virtual_key, 0, 2 if up else 0, 0, 0))])
 
