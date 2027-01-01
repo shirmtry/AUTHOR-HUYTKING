@@ -17,5 +17,5 @@
   },
   "why_wrong": "Direct cursor reposition did not produce global hook input in this session; foreground remained another application.",
   "fix_attempt": "Use native SendInput mouse motion and verify allowed foreground activation before testing the loop.",
-  "status": "open"
+  "status": "pass"
 }

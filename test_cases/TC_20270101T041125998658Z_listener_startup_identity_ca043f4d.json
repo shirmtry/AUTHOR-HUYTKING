@@ -16,5 +16,5 @@
   },
   "why_wrong": "Health readiness compared the Windows venv launcher PID with the real interpreter PID.",
   "fix_attempt": "Match a unique inherited session ID rather than requiring launcher PID equality.",
-  "status": "open"
+  "status": "pass"
 }

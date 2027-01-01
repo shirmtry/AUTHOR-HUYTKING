@@ -8,3 +8,5 @@
 - 2027-01-01: Windows PowerShell and system DLL loading are operating system operations. Application path guards cannot certify zero operating system disk access. Audit fields describe explicit managed file operations, not system-wide I/O.
 - 2027-01-01: Runtime screenshots, desktop contents, credentials, binary tools, virtual environments and operational logs are excluded from Git. Learning records and regression cases remain versioned; records contain only bounded project context.
 - 2027-01-01: A separate scheduler records a commit every 30 seconds; a separate worker retries each queued commit in order every five seconds. Missing credentials are reported without stopping observation.
+
+- 2027-01-01: Live-loop validation found Windows venv launcher/interpreter PID differences, direct cursor reposition not reaching the hook in this session, foreground focus restrictions, and logical/physical DPI differences. Unique session IDs, native SendInput, owned-window AttachThreadInput and per-monitor DPI awareness fixed these issues; an actual global-hook to classifier to GUI callback run passed. Original regression cases were retained and resolved with replay evidence.
