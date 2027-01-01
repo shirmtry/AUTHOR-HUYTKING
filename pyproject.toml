@@ -1,0 +1,13 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "author-huytking"
+version = "0.1.0"
+description = "Windows native desktop gesture agent with verified learning"
+requires-python = ">=3.11"
+dependencies = ["pyautogui", "pywinauto", "pynput", "mss", "watchdog", "gitpython"]
+
+[tool.setuptools.packages.find]
+where = ["src"]

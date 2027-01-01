@@ -1,0 +1,9 @@
+{
+  "root": "D:\\AUTHOR-HUYTKING",
+  "sandbox_only": true,
+  "confidence_threshold": 0.75,
+  "poll_seconds": 0.15,
+  "cursor_window_seconds": 2.0,
+  "mutation_cooldown_seconds": 1.2,
+  "audit_scope": "Application managed file operations only. Windows and third party libraries may access the operating system drive."
+}

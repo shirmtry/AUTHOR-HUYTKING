@@ -1,0 +1,24 @@
+# Portable runtimes and dependency installations
+/venv/
+/tools/python/
+/tools/git/
+/tools/gh/
+/tools/no-hooks/
+/.cache/
+/.tmp/
+/.gocache/
+/.gopath/
+/.npm/
+/home/
+/.gitconfig
+/pip.ini
+/.env
+/.env.*
+**/__pycache__/
+*.py[cod]
+# Screen captures, runtime logs and synchronization state can contain private data.
+/logs/
+/artifacts/
+/push_errors.log
+*.lock
+*.pid

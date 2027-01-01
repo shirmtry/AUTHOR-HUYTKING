@@ -1,0 +1,12 @@
+{
+  "swipe_right": {"description": "Fast horizontal motion to the right", "action": "switch_tab", "shortcut": ["ctrl", "tab"]},
+  "slow_down": {"description": "Slow downward pointer motion", "action": "scroll", "delta": -3},
+  "hover_click": {"description": "Dwell within five pixels for more than 800 milliseconds", "action": "click"},
+  "single_click": {"description": "One observed left click selects a target", "action": "click", "already_observed": true},
+  "double_click": {"description": "Two observed left clicks open a file or folder", "action": "open", "already_observed": true},
+  "drag": {"description": "Left button held during pointer motion", "action": "drag", "already_observed": true},
+  "circle": {"description": "Closed circular path opens a command palette", "action": "type", "shortcut": ["ctrl", "shift", "p"]},
+  "v_shape": {"description": "V stroke opens the managed Windows terminal", "action": "open", "target": "managed_terminal"},
+  "slash": {"description": "Straight diagonal stroke requests closing the focused managed window", "action": "close", "shortcut": ["alt", "f4"]},
+  "right_hold": {"description": "Right mouse button held longer than one second opens its context menu", "action": "click", "button": "right", "already_observed": true}
+}

@@ -1,0 +1,29 @@
+$ErrorActionPreference = 'Stop'
+$projectRoot = 'D:\AUTHOR-HUYTKING'
+if (-not (Test-Path -LiteralPath $projectRoot -PathType Container)) {
+    throw 'The required project directory D:\AUTHOR-HUYTKING does not exist.'
+}
+$env:PYTHONPATH = $projectRoot + ';' + (Join-Path $projectRoot 'src')
+$env:PYTHONNOUSERSITE = '1'
+$env:PYTHONDONTWRITEBYTECODE = '1'
+$env:PIP_CACHE_DIR = Join-Path $projectRoot '.cache\pip'
+$env:PIP_CONFIG_FILE = Join-Path $projectRoot 'pip.ini'
+$env:TMP = Join-Path $projectRoot '.tmp'
+$env:TEMP = $env:TMP
+$env:HOME = Join-Path $projectRoot 'home'
+$env:USERPROFILE = $env:HOME
+$env:APPDATA = Join-Path $projectRoot 'home\AppData\Roaming'
+$env:LOCALAPPDATA = Join-Path $projectRoot 'home\AppData\Local'
+$env:GIT_CONFIG_GLOBAL = Join-Path $projectRoot '.gitconfig'
+$env:GIT_CONFIG_NOSYSTEM = '1'
+$env:GIT_TERMINAL_PROMPT = '0'
+$env:GCM_INTERACTIVE = 'Never'
+$env:GH_CONFIG_DIR = Join-Path $projectRoot 'home\gh'
+$env:GOCACHE = Join-Path $projectRoot '.gocache'
+$env:GOPATH = Join-Path $projectRoot '.gopath'
+$env:npm_config_cache = Join-Path $projectRoot '.npm'
+$env:XDG_CACHE_HOME = Join-Path $projectRoot '.cache'
+foreach ($directoryPath in @($env:PIP_CACHE_DIR, $env:TMP, $env:APPDATA, $env:LOCALAPPDATA, $env:GH_CONFIG_DIR, $env:GOCACHE, $env:GOPATH, $env:npm_config_cache, $env:XDG_CACHE_HOME, (Join-Path $projectRoot 'logs'), (Join-Path $projectRoot 'artifacts'), (Join-Path $projectRoot 'tools\no-hooks'))) {
+    New-Item -ItemType Directory -Path $directoryPath -Force | Out-Null
+}
+Set-Location -LiteralPath $projectRoot
