@@ -1,4 +1,4 @@
-param([switch]$NoSync, [switch]$SelfTest, [switch]$NoAgent)
+param([switch]$NoSync, [switch]$SelfTest, [switch]$NoAgent, [switch]$Sandbox)
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'env.ps1')
 $rootPath = 'D:\AUTHOR-HUYTKING'
@@ -18,11 +18,25 @@ function Test-ProjectProcess {
     if ($Marker -eq $pythonPath) { return ($matchesMarker -and $candidate.CommandLine -match '(?i)\s-m\s+auto_agent(?:\s|$)') }
     return $matchesMarker
 }
+function Clear-ProjectStopRequest {
+    param([ValidateSet('STOP', 'STOP_SYNC')][string]$Name)
+    $sentinelPath = Join-Path $rootPath ('artifacts\' + $Name)
+    if (Test-Path -LiteralPath $sentinelPath -PathType Leaf) {
+        $sentinel = Get-Item -LiteralPath $sentinelPath -Force
+        if (($sentinel.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) { throw ('Refusing a linked stop sentinel: ' + $sentinelPath) }
+        [System.IO.File]::Delete($sentinelPath)
+    }
+}
 if (-not $NoSync -and -not (Test-ProjectProcess (Join-Path $rootPath 'artifacts\auto_push.pid') (Join-Path $rootPath 'tools\auto_push.ps1'))) {
-    Start-Process -FilePath 'powershell.exe' -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $rootPath 'tools\auto_push.ps1')) -WorkingDirectory $rootPath -WindowStyle Hidden -RedirectStandardOutput (Join-Path $rootPath 'logs\sync_stdout.log') -RedirectStandardError (Join-Path $rootPath 'logs\sync_stderr.log') | Out-Null
+    Clear-ProjectStopRequest 'STOP_SYNC'
+    $sessionLauncher = Start-Process -FilePath $pythonPath -ArgumentList @((Join-Path $rootPath 'tools\repo_session.py'), '--start-sync') -WorkingDirectory $rootPath -WindowStyle Hidden -RedirectStandardOutput (Join-Path $rootPath 'logs\repo_session_stdout.log') -RedirectStandardError (Join-Path $rootPath 'logs\repo_session_stderr.log') -Wait -PassThru
+    if ($sessionLauncher.ExitCode -ne 0) { Write-Output 'GitHub session setup reported an issue; see logs\repo_session_stdout.log. The retry worker may still be running.' }
 }
 if (-not $NoAgent -and -not (Test-ProjectProcess (Join-Path $rootPath 'artifacts\agent.pid') $pythonPath)) {
-    $agentProcess = Start-Process -FilePath $pythonPath -ArgumentList @('-m', 'auto_agent') -WorkingDirectory $rootPath -WindowStyle Hidden -RedirectStandardOutput (Join-Path $rootPath 'logs\agent_stdout.log') -RedirectStandardError (Join-Path $rootPath 'logs\agent_stderr.log') -PassThru
+    Clear-ProjectStopRequest 'STOP'
+    $agentArguments = @('-m', 'auto_agent')
+    if ($Sandbox) { $agentArguments += '--sandbox' }
+    $agentProcess = Start-Process -FilePath $pythonPath -ArgumentList $agentArguments -WorkingDirectory $rootPath -WindowStyle Hidden -RedirectStandardOutput (Join-Path $rootPath 'logs\agent_stdout.log') -RedirectStandardError (Join-Path $rootPath 'logs\agent_stderr.log') -PassThru
     [System.IO.File]::WriteAllText((Join-Path $rootPath 'artifacts\agent.pid'), [string]$agentProcess.Id)
 }
 Write-Output 'AUTHOR-HUYTKING background processes started. Runtime output: D:\AUTHOR-HUYTKING\logs.'

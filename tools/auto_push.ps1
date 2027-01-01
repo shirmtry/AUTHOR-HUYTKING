@@ -7,6 +7,7 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'env.ps1')
 . (Join-Path $PSScriptRoot 'sync_common.ps1')
 $rootPath = 'D:\AUTHOR-HUYTKING'
+$syncStopPath = Join-Path $rootPath 'artifacts\STOP_SYNC'
 $lockPath = Join-Path $rootPath 'artifacts\auto_push.lock'
 $lockStream = $null
 $worker = $null
@@ -64,11 +65,11 @@ try {
                 if ($success) {
                     $lastPush = [DateTimeOffset]::Now.ToString('o')
                     $lastHash = $item.hash
-                    Write-SyncStatus -Root $Root -Status @{ state = 'pushed'; last_pushed_hash = $lastHash; last_push_at = $lastPush; cycle = $item.cycle; pending_count = $Queue.Count; touched_c_drive = $false; used_linux = $false; audit_scope = 'explicit project file IO' }
+                    Write-SyncStatus -Root $Root -Status @{ state = 'pushed'; last_pushed_hash = $lastHash; last_pushed_commit = $lastHash; last_push_at = $lastPush; cycle = $item.cycle; pending_count = $Queue.Count; touched_c_drive = $false; used_linux = $false; audit_scope = 'explicit project file IO' }
                     [System.IO.File]::AppendAllText((Join-Path $Root 'logs\push_history.jsonl'), ((@{ hash = $lastHash; pushed_at = $lastPush; cycle = $item.cycle } | ConvertTo-Json -Compress) + [Environment]::NewLine), (New-Object System.Text.UTF8Encoding($false)))
                 } else {
                     Write-SyncError -Root $Root -Message ('Push failed for ' + $item.hash + ': ' + $detail)
-                    Write-SyncStatus -Root $Root -Status @{ state = 'retrying'; queued_hash = $item.hash; last_pushed_hash = $lastHash; last_push_at = $lastPush; pending_count = $Queue.Count; error = $detail; touched_c_drive = $false; used_linux = $false; audit_scope = 'explicit project file IO' }
+                    Write-SyncStatus -Root $Root -Status @{ state = 'retrying'; queued_hash = $item.hash; last_pushed_hash = $lastHash; last_pushed_commit = $lastHash; last_push_at = $lastPush; pending_count = $Queue.Count; error = $detail; touched_c_drive = $false; used_linux = $false; audit_scope = 'explicit project file IO' }
                     if (-not $OneAttempt) { [void]$StopSignal.WaitOne($RetryDelay * 1000) }
                 }
                 if ($OneAttempt -and -not $success) { return $false }
@@ -84,6 +85,7 @@ try {
     $nextTick = [DateTime]::UtcNow
     $tick = 0
     do {
+        if (Test-Path -LiteralPath $syncStopPath -PathType Leaf) { [void]$stopSignal.Set(); break }
         $tick++
         try {
             if (-not $gitExecutable) { throw 'Project-local git.exe is missing; install it below tools\git.' }
@@ -119,6 +121,7 @@ try {
         $nextTick = $nextTick.AddSeconds($IntervalSeconds)
         $remaining = [int][Math]::Max(0, ($nextTick - [DateTime]::UtcNow).TotalMilliseconds)
         while ($remaining -gt 0 -and -not $stopSignal.WaitOne(0)) {
+            if (Test-Path -LiteralPath $syncStopPath -PathType Leaf) { [void]$stopSignal.Set(); break }
             [void]$stopSignal.WaitOne([Math]::Min(1000, $remaining))
             $remaining = [int][Math]::Max(0, ($nextTick - [DateTime]::UtcNow).TotalMilliseconds)
         }
